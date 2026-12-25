@@ -1,5 +1,5 @@
 import { UI_LANG_SETTINGS, type MessageKey, type UiLangSetting } from './i18n'
-import { defaultTargetLang, isKnownLanguage } from './languages'
+import { defaultTargetLang, isKnownLanguage, LANGUAGES } from './languages'
 
 export type DisplayMode = 'original' | 'overlay' | 'bilingual'
 export type TranslateMode = Exclude<DisplayMode, 'original'>
@@ -130,6 +130,89 @@ export function onSettingsChanged(listener: (next: Settings, prev: Settings) => 
     const change = changes[STORAGE_KEY]
     if (area !== 'local' || !change) return
     listener(sanitizeSettings(change.newValue), sanitizeSettings(change.oldValue))
+  }
+  chrome.storage.onChanged.addListener(handler)
+  return () => chrome.storage.onChanged.removeListener(handler)
+}
+
+// ───────────── video subtitles ─────────────
+// Kept under their own storage key: they change on their own (also from the overlay on the video),
+// and must not make the page translator re-render.
+
+export type SubtitleMode = 'bilingual' | 'translated'
+export type SubtitleSize = 'sm' | 'md' | 'lg'
+export const SUBTITLE_SIZES: readonly SubtitleSize[] = ['sm', 'md', 'lg']
+/** Whisper knows languages, not regional variants: zh-CN / zh-TW / zh-HK are all `zh`. */
+export const SOURCE_LANGS: readonly string[] = ['auto', ...new Set(LANGUAGES.map((lang) => lang.code.split('-')[0]))]
+
+export interface VideoSettings {
+  /** OpenAI-compatible transcription endpoint, normally on this machine. */
+  readonly asrUrl: string
+  readonly asrModel: string
+  /** Sent as a Bearer token only when set. */
+  readonly asrApiKey: string
+  readonly sourceLang: string
+  readonly displayMode: SubtitleMode
+  readonly fontSize: SubtitleSize
+}
+
+export const DEFAULT_VIDEO_SETTINGS: VideoSettings = {
+  asrUrl: 'http://127.0.0.1:8000/v1/audio/transcriptions',
+  asrModel: 'whisper-1',
+  asrApiKey: '',
+  sourceLang: 'auto',
+  displayMode: 'bilingual',
+  fontSize: 'md',
+}
+
+const VIDEO_STORAGE_KEY = 'videoSettings'
+const LOOPBACK_HOSTS = ['127.0.0.1', 'localhost', '[::1]']
+const ASR_MODEL_RE = /^\P{Cc}{1,200}$/u
+/** Printable ASCII: the key goes into a header. */
+const ASR_KEY_RE = /^[\x21-\x7E]{0,512}$/
+
+/** https anywhere, plain http only to this machine: the audio (and key) must not cross a network in the clear. */
+export function parseAsrUrl(value: unknown): URL | null {
+  if (typeof value !== 'string' || !URL.canParse(value.trim())) return null
+  const url = new URL(value.trim())
+  if (url.username || url.password) return null
+  const isAllowed = url.protocol === 'https:' || (url.protocol === 'http:' && LOOPBACK_HOSTS.includes(url.hostname))
+  return isAllowed ? url : null
+}
+
+export function isValidAsrModel(value: unknown): value is string {
+  return typeof value === 'string' && !!value.trim() && ASR_MODEL_RE.test(value)
+}
+
+export function isValidAsrKey(value: unknown): value is string {
+  return typeof value === 'string' && ASR_KEY_RE.test(value)
+}
+
+export function sanitizeVideoSettings(raw: unknown): VideoSettings {
+  const src = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  return {
+    asrUrl: parseAsrUrl(src.asrUrl)?.href ?? DEFAULT_VIDEO_SETTINGS.asrUrl,
+    asrModel: isValidAsrModel(src.asrModel) ? src.asrModel : DEFAULT_VIDEO_SETTINGS.asrModel,
+    asrApiKey: isValidAsrKey(src.asrApiKey) ? src.asrApiKey : '',
+    sourceLang: pickEnum(src.sourceLang, SOURCE_LANGS, 'auto'),
+    displayMode: pickEnum(src.displayMode, ['bilingual', 'translated'] as const, DEFAULT_VIDEO_SETTINGS.displayMode),
+    fontSize: pickEnum(src.fontSize, SUBTITLE_SIZES, DEFAULT_VIDEO_SETTINGS.fontSize),
+  }
+}
+
+export async function loadVideoSettings(): Promise<VideoSettings> {
+  return sanitizeVideoSettings((await chrome.storage.local.get(VIDEO_STORAGE_KEY))[VIDEO_STORAGE_KEY])
+}
+
+export async function saveVideoSettings(patch: Partial<VideoSettings>): Promise<VideoSettings> {
+  const next = sanitizeVideoSettings({ ...(await loadVideoSettings()), ...patch })
+  await chrome.storage.local.set({ [VIDEO_STORAGE_KEY]: next })
+  return next
+}
+
+export function onVideoSettingsChanged(listener: (next: VideoSettings) => void): () => void {
+  const handler = (changes: Record<string, chrome.storage.StorageChange>, area: string) => {
+    if (area === 'local' && changes[VIDEO_STORAGE_KEY]) listener(sanitizeVideoSettings(changes[VIDEO_STORAGE_KEY].newValue))
   }
   chrome.storage.onChanged.addListener(handler)
   return () => chrome.storage.onChanged.removeListener(handler)

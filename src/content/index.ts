@@ -1,10 +1,11 @@
 import { resolveUiLang, translator } from '../shared/i18n'
-import type { PageState, TabMessage } from '../shared/messages'
+import type { PageState, TabMessage, VideoOverlayMessage } from '../shared/messages'
 import { loadSettings, onSettingsChanged, type DisplayMode, type TranslateMode } from '../shared/settings'
 import { PageTranslator } from './page-translator'
 import { createUiHost } from './ui/host'
 import { createHud } from './ui/hud'
 import { createSelectionTranslator } from './ui/selection'
+import { createVideoSubtitles } from './video-subtitles'
 
 declare global {
   interface Window {
@@ -29,6 +30,7 @@ interface PageControls {
   getState(): PageState
   setMode(mode: DisplayMode): void
   toggle(): void
+  handleVideo(message: VideoOverlayMessage): unknown
 }
 
 async function main(): Promise<PageControls> {
@@ -47,6 +49,7 @@ async function main(): Promise<PageControls> {
   )
   pageTranslator.subscribe((state) => hud.update(state))
   createSelectionTranslator(ui, () => settings.selectionEnabled && settings.domainRules[host] !== 'never', t)
+  const subtitles = createVideoSubtitles(() => settings)
 
   onSettingsChanged((next) => {
     const isLangChanged = next.uiLang !== settings.uiLang
@@ -56,6 +59,7 @@ async function main(): Promise<PageControls> {
       ui.setLang(resolveUiLang(next.uiLang))
       hud.setTranslate(t())
     }
+    subtitles.refresh()
   })
 
   const setMode = (mode: DisplayMode) => {
@@ -68,6 +72,7 @@ async function main(): Promise<PageControls> {
     getState: () => pageTranslator.getState(),
     setMode,
     toggle: () => setMode(nextMode(pageTranslator.getState().mode, settings.defaultMode)),
+    handleVideo: (message) => subtitles.handle(message),
   }
 }
 
@@ -87,9 +92,16 @@ if (!window.__silkTranslateLoaded && document.documentElement instanceof HTMLHtm
   ready.catch((err) => console.error('[silk] content script failed to start', err))
   // Listening right away, not after settings have loaded: whoever just injected this script
   // sends its message as soon as the injection returns.
-  chrome.runtime.onMessage.addListener((message: TabMessage, sender, sendResponse) => {
-    if (sender.id !== chrome.runtime.id || !MESSAGE_TYPES.has(message?.type)) return false
-    ready.then((controls) => sendResponse(handleMessage(controls, message))).catch(() => sendResponse(null))
-    return true
+  chrome.runtime.onMessage.addListener((message: TabMessage | VideoOverlayMessage, sender, sendResponse) => {
+    if (sender.id !== chrome.runtime.id) return false
+    if (MESSAGE_TYPES.has(message?.type)) {
+      ready.then((controls) => sendResponse(handleMessage(controls, message as TabMessage))).catch(() => sendResponse(null))
+      return true
+    }
+    if (typeof message?.type === 'string' && message.type.startsWith('silk:video-')) {
+      ready.then((controls) => sendResponse(controls.handleVideo(message as VideoOverlayMessage))).catch(() => sendResponse(null))
+      return true
+    }
+    return false
   })
 }

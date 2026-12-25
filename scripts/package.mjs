@@ -96,6 +96,10 @@ function assertManifest(version) {
     'welcome.html',
     'welcome.js',
     'welcome.css',
+    // Loaded by name at run time (video subtitles), so the manifest does not list them.
+    'offscreen.html',
+    'offscreen.js',
+    'pcm-worklet.js',
   ]
   const missing = required.filter((file) => !statSync(join(DIST, file), { throwIfNoEntry: false }))
   if (missing.length) throw new Error(`dist/ is missing: ${missing.join(', ')}`)

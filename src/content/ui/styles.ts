@@ -1,4 +1,4 @@
-import { tokenCss } from '../../shared/design-tokens.mjs'
+import { DARK, tokenCss } from '../../shared/design-tokens.mjs'
 
 /**
  * Lives inside a shadow root: page CSS can't reach in, and nothing here leaks out. Colours, type,
@@ -251,6 +251,62 @@ button { font: inherit; }
   animation: sweep 1.2s var(--ease-silk) infinite;
 }
 
+/* ───────── Video subtitles: a box laid over the player, always in the dark theme ───────── */
+.subs {
+  ${Object.entries(DARK).map(([name, value]) => `--${name}: ${value};`).join(' ')}
+  position: fixed;
+  container-type: size;
+  color: var(--ink);
+  color-scheme: dark;
+}
+.subs-bar {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  max-width: calc(100% - 24px);
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 4px 2px 12px;
+  border-radius: 999px;
+  animation: rise-in var(--dur-slow) var(--ease-silk);
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+.subs-bar.is-quiet:not(:hover):not(:focus-within) { opacity: 0.35; }
+.subs-dot { width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--faint); }
+.subs-bar[data-status="listening"] .subs-dot { background: var(--silk); box-shadow: 0 0 0 3px var(--silk-soft); }
+.subs-bar[data-status="warn"] .subs-dot, .subs-bar[data-status="drm"] .subs-dot { background: var(--warn); }
+.subs-bar[data-status="error"] .subs-dot { background: var(--danger); }
+.subs-status { margin: 0 6px 0 8px; font-size: 12px; line-height: 16px; }
+/* In the top layer over a fullscreen <video>, Chrome makes everything else inert: no dead buttons. */
+:host([popover]) .subs-bar { padding: 8px 6px 8px 12px; }
+:host([popover]) .subs-bar .icon-btn { display: none; }
+.subs-text {
+  position: absolute;
+  left: 50%;
+  bottom: clamp(12px, 10%, 88px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(88%, 1100px);
+  padding: 6px 16px 8px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: center;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  font-size: calc(clamp(14px, 2.5cqw, 34px) * var(--subs-scale, 1));
+  line-height: 1.4;
+  transition: opacity var(--dur-slow) var(--ease-out);
+}
+.subs[data-size="sm"] { --subs-scale: 0.8; }
+.subs[data-size="lg"] { --subs-scale: 1.3; }
+.subs-text.is-faded { opacity: 0; }
+.subs-text[hidden], .subs-text p[hidden] { display: none; }
+.subs-text p { margin: 0; }
+.subs-translated { font-weight: 550; }
+.subs-original.is-minor { font-size: 0.72em; color: var(--muted); }
+
 @keyframes rise-in { from { opacity: 0; transform: translateY(4px); } }
 @keyframes card-in { from { opacity: 0; transform: scale(0.96); } }
 @keyframes blink { to { visibility: hidden; } }
@@ -264,7 +320,7 @@ button { font: inherit; }
 /* Reduced motion: no movement or scaling, at most a 120 ms fade; the loader stands still. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
-  .hud, .card, .trigger { animation: fade-in var(--dur-fast) linear !important; }
+  .hud, .card, .trigger, .subs-bar { animation: fade-in var(--dur-fast) linear !important; }
   .loader::after { left: 30%; }
 }
 `
