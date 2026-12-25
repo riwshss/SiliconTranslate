@@ -1,11 +1,12 @@
 import { resolveUiLang, translator } from '../shared/i18n'
-import type { TabMessage } from '../shared/messages'
+import type { TabMessage, VideoOverlayMessage } from '../shared/messages'
 import { loadSettings, onSettingsChanged, type DisplayMode, type TranslateMode } from '../shared/settings'
 import { matchesShortcut } from '../shared/shortcut'
 import { PageTranslator } from './page-translator'
 import { createUiHost } from './ui/host'
 import { createHud } from './ui/hud'
 import { createSelectionTranslator } from './ui/selection'
+import { createVideoSubtitles } from './video-subtitles'
 
 declare global {
   interface Window {
@@ -42,6 +43,7 @@ async function main(): Promise<void> {
   )
   pageTranslator.subscribe((state) => hud.update(state))
   createSelectionTranslator(ui, () => settings.selectionEnabled && settings.domainRules[host] !== 'never', t)
+  const subtitles = createVideoSubtitles(() => settings)
 
   onSettingsChanged((next) => {
     const isLangChanged = next.uiLang !== settings.uiLang
@@ -51,6 +53,7 @@ async function main(): Promise<void> {
       ui.setLang(resolveUiLang(next.uiLang))
       hud.setTranslate(t())
     }
+    subtitles.refresh()
   })
 
   const setMode = (mode: DisplayMode) => {
@@ -58,10 +61,11 @@ async function main(): Promise<void> {
     pageTranslator.setMode(mode)
   }
 
-  chrome.runtime.onMessage.addListener((message: TabMessage, sender, sendResponse) => {
+  chrome.runtime.onMessage.addListener((message: TabMessage | VideoOverlayMessage, sender, sendResponse) => {
     if (sender.id !== chrome.runtime.id) return false
     if (message?.type === 'silk:set-mode' && isDisplayMode(message.mode)) setMode(message.mode)
     if (message?.type === 'silk:get-state' || message?.type === 'silk:set-mode') sendResponse(pageTranslator.getState())
+    else if (message?.type.startsWith('silk:video-')) sendResponse(subtitles.handle(message as VideoOverlayMessage))
     return false
   })
 

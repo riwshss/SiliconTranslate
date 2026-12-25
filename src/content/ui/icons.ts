@@ -11,4 +11,6 @@ export const ICONS = {
   close: svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
   swap: svg('<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>'),
   retry: svg('<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M8 16H3v5"/>'),
+  bilingual: svg('<path d="M4 7h16"/><path d="M4 12h10"/><path d="M4 17h16"/>'),
+  textSize: svg('<path d="m3 18 5-12 5 12"/><path d="M4.7 14h6.6"/><path d="m15 18 3-7 3 7"/><path d="M16 15.7h4"/>'),
 }

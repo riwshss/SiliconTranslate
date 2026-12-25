@@ -18,6 +18,7 @@ import {
 import { eventToShortcut, isValidShortcut } from '../shared/shortcut'
 import { ALL_SITES, hasAllSites, sitePattern } from '../shared/site-access'
 import { segmented } from './segmented'
+import { initVideoCard, type VideoCard } from './video'
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 
@@ -29,6 +30,7 @@ let pageUrl: URL | null = null
 let pageState: PageState | null = null
 let pageNote: MessageKey | null = null
 let pageScheme: string | null = null
+let videoCard: VideoCard | null = null
 /** Plan as last reported by the backend (cached by the service worker); decides which models are open. */
 let entitlement: Entitlement = defaultEntitlement(RELEASE_CHANNEL)
 
@@ -408,6 +410,7 @@ function applyLanguage(): void {
   if (pageScheme) $('host').textContent = t('pageKind', { kind: pageScheme })
   if (pageState) renderPageState(pageState)
   ;[modeSeg, ruleSeg, defaultModeSeg, styleSeg].forEach((seg) => seg.repaint())
+  videoCard?.repaint()
 }
 
 // ───────────── boot ─────────────
@@ -449,6 +452,7 @@ async function init(): Promise<void> {
   await initDevMode()
   void runAccountCheck()
   await initPage()
+  videoCard = await initVideoCard({ tabId, t, injectPage: () => sendToTab({ type: 'silk:get-state' }) })
 }
 
 addEventListener('unload', () => clearInterval(pollTimer))

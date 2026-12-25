@@ -16,6 +16,7 @@ import { dropLegacySettings, loadSettings } from '../shared/settings'
 import { contentScriptMatches } from '../shared/site-access'
 import { forgetInstallToken, refreshEntitlement } from './account'
 import { pickSelectionLanguage, streamTextTranslation, translateBatch } from './translator'
+import { registerVideoSubtitles } from './video-subtitles'
 
 /** Same ceilings as the backend's /v1/translate (and MAX_MARKUP_CHARS in content/unit.ts). */
 const MAX_ITEM_CHARS = 6000
@@ -171,3 +172,5 @@ chrome.runtime.onMessage.addListener((message: unknown, sender, sendResponse) =>
   account().then(sendResponse)
   return true
 })
+
+registerVideoSubtitles(refreshPlanAfter)

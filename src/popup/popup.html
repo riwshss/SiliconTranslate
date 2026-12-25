@@ -46,6 +46,45 @@
         <div id="page-progress" class="silk-progress" hidden><i></i></div>
       </section>
 
+      <section class="card" id="video-card">
+        <div class="row between">
+          <h2 data-i18n="videoTitle"></h2>
+          <span id="video-status" class="small" role="status"></span>
+        </div>
+        <p class="hint" data-i18n="videoHint"></p>
+        <button id="video-toggle" class="secondary wide" type="button"></button>
+        <div class="field">
+          <span data-i18n="videoDisplay"></span>
+          <div id="video-mode" class="seg seg-sm" role="radiogroup" data-i18n-aria="videoDisplay">
+            <button type="button" role="radio" data-value="bilingual" data-i18n="modeBilingual"></button>
+            <button type="button" role="radio" data-value="translated" data-i18n="modeOverlayOnly"></button>
+          </div>
+        </div>
+        <div class="field">
+          <span data-i18n="videoSize"></span>
+          <div id="video-size" class="seg seg-sm" role="radiogroup" data-i18n-aria="videoSize">
+            <button type="button" role="radio" data-value="sm" data-i18n="videoSizeSm"></button>
+            <button type="button" role="radio" data-value="md" data-i18n="videoSizeMd"></button>
+            <button type="button" role="radio" data-value="lg" data-i18n="videoSizeLg"></button>
+          </div>
+        </div>
+        <label class="field">
+          <span data-i18n="videoSourceLang"></span>
+          <select id="video-lang"></select>
+        </label>
+        <details id="video-asr" class="more">
+          <summary data-i18n="videoAsrTitle"></summary>
+          <p class="hint" data-i18n="videoAsrHint"></p>
+          <label class="stack"><span class="label" data-i18n="videoAsrUrl"></span><input id="asr-url" class="text-input" type="url" autocomplete="off" spellcheck="false" /></label>
+          <label class="stack"><span class="label" data-i18n="videoAsrModel"></span><input id="asr-model" class="text-input" type="text" autocomplete="off" spellcheck="false" /></label>
+          <label class="stack"><span class="label" data-i18n="videoAsrKey"></span><input id="asr-key" class="text-input" type="password" autocomplete="off" spellcheck="false" /></label>
+          <div class="row">
+            <button id="asr-test" class="secondary" type="button" data-i18n="videoAsrTest"></button>
+            <span id="asr-result" class="small" aria-live="polite"></span>
+          </div>
+        </details>
+      </section>
+
       <section class="card">
         <h2 data-i18n="modelTitle"></h2>
         <div id="models" class="models" role="radiogroup" data-i18n-aria="modelLabel"></div>
@@ -62,7 +101,7 @@
         <h2 data-i18n="devTitle"></h2>
         <p class="hint" data-i18n="devHint"></p>
         <div class="row">
-          <input id="dev-key" class="dev-key" type="password" autocomplete="off" spellcheck="false" data-i18n-aria="devKeyLabel" />
+          <input id="dev-key" class="text-input" type="password" autocomplete="off" spellcheck="false" data-i18n-aria="devKeyLabel" />
           <button id="dev-save" class="secondary" type="button" data-i18n="devKeySave"></button>
         </div>
         <div class="row">
