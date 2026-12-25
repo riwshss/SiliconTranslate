@@ -261,6 +261,20 @@ function handle(message: VideoMessage, sender: chrome.runtime.MessageSender): Pr
   }
 }
 
+/**
+ * Opening the popup marked this tab as "invoked" while tabCapture was not granted yet, and Chrome
+ * neither upgrades that mark nor drops it on a reload: capture only works in a new tab. The old
+ * tab stays, paused.
+ */
+async function moveToFreshTab(): Promise<void> {
+  const [tab] = await chrome.tabs.query({ active: true, lastFocusedWindow: true })
+  if (tab?.id === undefined) return
+  await chrome.scripting
+    .executeScript({ target: { tabId: tab.id }, func: () => document.querySelectorAll('video').forEach((video) => video.pause()) })
+    .catch((err) => console.warn('[silk] could not pause the old tab', err))
+  await chrome.tabs.duplicate(tab.id)
+}
+
 /** `refused` hears about backend refusals, so the plan or the install token can be fetched again. */
 export function registerVideoSubtitles(refused: (code: ErrorCode | undefined) => void): void {
   onRefused = refused
@@ -272,6 +286,9 @@ export function registerVideoSubtitles(refused: (code: ErrorCode | undefined) =>
       .catch((err: unknown) => console.error('[silk] video subtitles failed', err))
       .then((value) => sendResponse(value ?? null))
     return true
+  })
+  chrome.permissions.onAdded.addListener(({ permissions }) => {
+    if (permissions?.includes('tabCapture')) moveToFreshTab().catch((err) => console.error('[silk] failed to open a fresh tab', err))
   })
   chrome.tabs.onRemoved.addListener((tabId) => void stopTab(tabId))
   // A new document has no overlay to answer the ping; an in-page navigation (SPA) keeps it.

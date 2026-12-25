@@ -45,12 +45,11 @@ function setText(id: string, text: string, kind: Kind = ''): void {
 
 const ask = <T>(message: VideoCommand | VideoPageEvent) => chrome.runtime.sendMessage(message) as Promise<T>
 
-/** Must run in a click. The browser's prompt can close the popup: the next click then finds the grant. */
-async function requestAsrAccess(url: URL, onPrompt: () => void): Promise<boolean> {
-  const origins = [sitePattern(url)]
-  if (await chrome.permissions.contains({ origins })) return true
+/** Must run in a click. The browser's prompt closes the popup: the next click then finds the grant. */
+async function requestAccess(access: chrome.permissions.Permissions, onPrompt: () => void): Promise<boolean> {
+  if (await chrome.permissions.contains(access)) return true
   onPrompt()
-  return chrome.permissions.request({ origins })
+  return chrome.permissions.request(access)
 }
 
 export async function initVideoCard({ tabId, t, injectPage }: VideoCardContext): Promise<VideoCard> {
@@ -114,7 +113,10 @@ export async function initVideoCard({ tabId, t, injectPage }: VideoCardContext):
   const start = async () => {
     const url = await saveAsr()
     if (!url || tabId === null) return
-    if (!(await requestAsrAccess(url, () => setNote('videoAllowAsr')))) return setNote('videoErrDenied')
+    // One prompt for both. tabCapture is optional, as Chrome words it like access to every site;
+    // `chrome.tabCapture` does not exist before the grant.
+    const access: chrome.permissions.Permissions = { permissions: ['tabCapture'], origins: [sitePattern(url)] }
+    if (!(await requestAccess(access, () => setNote('videoAllow')))) return setNote('videoErrDenied')
     setNote('videoConnecting')
     await injectPage()
     const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tabId })
@@ -130,7 +132,7 @@ export async function initVideoCard({ tabId, t, injectPage }: VideoCardContext):
   const testAsr = async () => {
     const url = await saveAsr()
     if (!url) return
-    if (!(await requestAsrAccess(url, () => setText('asr-result', t('videoAllowAsr'))))) return setText('asr-result', t('videoErrDenied'), 'error')
+    if (!(await requestAccess({ origins: [sitePattern(url)] }, () => setText('asr-result', t('videoAllow'))))) return setText('asr-result', t('videoErrDenied'), 'error')
     setText('asr-result', t('connChecking'))
     const result = await ask<VideoTestResult>({ type: 'silk:video-test' })
     if (result.ok) setText('asr-result', t('videoAsrOk', { ms: result.latencyMs }), 'ok')
