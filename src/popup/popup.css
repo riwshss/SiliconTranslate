@@ -85,7 +85,7 @@ h2 { margin: 0; font-size: 12px; line-height: 16px; font-weight: 550; color: var
 .primary { width: 100%; height: 40px; border-radius: var(--radius); background: var(--accent); color: var(--accent-ink); font-size: 14px; }
 .primary:hover { background: var(--accent-hover); }
 .primary:active, .secondary:active { transform: scale(0.98); }
-.primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.primary:disabled, .secondary:disabled { opacity: 0.5; cursor: not-allowed; }
 .primary:focus-visible, .secondary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .primary svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .secondary { position: relative; overflow: hidden; flex: none; height: 32px; padding: 0 12px; border-radius: var(--radius-sm); background: var(--field); border: 1px solid var(--line); white-space: nowrap; font-size: 12px; }
@@ -249,7 +249,7 @@ kbd {
 #test-result.ok { color: var(--ok); }
 #test-result.error { color: var(--danger); }
 
-.dev-key {
+.text-input {
   flex: 1;
   min-width: 0;
   height: 32px;
@@ -260,7 +260,23 @@ kbd {
   outline: none;
   transition: border-color var(--dur-fast) var(--ease-silk), box-shadow var(--dur-fast) var(--ease-silk);
 }
-.dev-key:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.text-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.text-input[aria-invalid="true"] { border-color: var(--danger); }
+
+.wide { width: 100%; }
+.more { display: grid; gap: 12px; }
+.more summary { color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 550; cursor: pointer; }
+.more summary:hover { color: var(--ink); }
+.more summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.more[open] summary { margin-bottom: 12px; }
+.more .hint { margin: 0 0 8px; }
+.stack { display: grid; gap: 4px; margin-bottom: 8px; }
+#video-status, #asr-result { min-width: 0; color: var(--muted); }
+#video-status { text-align: right; }
+#video-status.ok, #asr-result.ok { color: var(--ok); }
+#video-status.warn { color: var(--warn); }
+#video-status.error, #asr-result.error { color: var(--danger); }
+
 #dev-status { flex: 1; }
 #dev-status.ok { color: var(--ok); }
 #dev-status.error { color: var(--danger); }

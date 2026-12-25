@@ -138,7 +138,9 @@ describe('shortcut', () => {
   })
 
   it('drops the old in-page shortcut setting', () => {
+    vi.stubGlobal('navigator', { languages: ['en-US'] })
     expect(sanitizeSettings({ shortcut: 'Ctrl+Shift+Y' })).toEqual(DEFAULT_SETTINGS)
+    vi.unstubAllGlobals()
   })
 })
 

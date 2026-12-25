@@ -9,7 +9,11 @@
   "permissions": [
     "storage",
     "activeTab",
-    "scripting"
+    "scripting",
+    "offscreen"
+  ],
+  "optional_permissions": [
+    "tabCapture"
   ],
   "host_permissions": [],
   "optional_host_permissions": [
